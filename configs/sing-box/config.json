@@ -34,6 +34,13 @@
     "rules": [
       {
         "ip_is_private": true,
+        "port": [
+          10080
+        ],
+        "action": "reject"
+      },
+      {
+        "ip_is_private": true,
         "outbound": "direct"
       }
     ],

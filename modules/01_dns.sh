@@ -43,9 +43,15 @@ ndmc -c 'dns-proxy tls upstream 1.1.1.1 sni cloudflare-dns.com' >/dev/null 2>&1 
 ndmc -c 'dns-proxy https upstream https://1.1.1.1/dns-query dnsm' >/dev/null 2>&1 || true
 
 # Точечный SmartDNS DoH через Cloudflare Edge только для ИИ-доменов
-AI_DNS_DOMAINS="openai.com chatgpt.com oaistatic.com oaiusercontent.com anthropic.com claude.ai gemini.google.com"
+AI_DNS_DOMAINS="openai.com chatgpt.com oaiusercontent.com anthropic.com claude.ai gemini.google.com"
 for d in $AI_DNS_DOMAINS; do
     ndmc -c "dns-proxy https upstream https://cf.dns-ai.ru/dns-query dnsm domain $d" >/dev/null 2>&1 || true
+done
+
+# Статическая привязка для стабильной работы ChatGPT/Codex (обход таймаутов https-dns-proxy)
+CHATGPT_PROXY_IP="31.31.207.68"
+for h in chatgpt.com ws.chatgpt.com ab.chatgpt.com api.chatgpt.com api.openai.com; do
+    ndmc -c "ip host $h $CHATGPT_PROXY_IP" >/dev/null 2>&1 || true
 done
 
 ndmc -c 'system configuration save' >/dev/null 2>&1 || true

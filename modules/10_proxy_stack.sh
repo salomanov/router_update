@@ -220,6 +220,13 @@ if [ ! -s "/opt/etc/sing-box/config.json" ]; then
     "rules": [
       {
         "ip_is_private": true,
+        "port": [
+          10080
+        ],
+        "action": "reject"
+      },
+      {
+        "ip_is_private": true,
         "outbound": "direct"
       }
     ],
