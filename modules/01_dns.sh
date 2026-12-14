@@ -48,9 +48,9 @@ for d in $AI_DNS_DOMAINS; do
     ndmc -c "dns-proxy https upstream https://cf.dns-ai.ru/dns-query dnsm domain $d" >/dev/null 2>&1 || true
 done
 
-# Статическая привязка для стабильной работы ChatGPT/Codex (обход таймаутов https-dns-proxy)
+# Статическая привязка для стабильной работы ChatGPT/Codex и Canva (обход таймаутов https-dns-proxy)
 CHATGPT_PROXY_IP="31.31.207.68"
-for h in chatgpt.com ws.chatgpt.com ab.chatgpt.com api.chatgpt.com api.openai.com; do
+for h in chatgpt.com ws.chatgpt.com ab.chatgpt.com api.chatgpt.com api.openai.com canva.com www.canva.com api.canva.com; do
     ndmc -c "ip host $h $CHATGPT_PROXY_IP" >/dev/null 2>&1 || true
 done
 

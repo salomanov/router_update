@@ -2,7 +2,9 @@
 # RouterKit Universal Core: Unified Netfilter Proxy Dispatcher
 # Reference: Router_Workspace/etalon/netfilter/010-proxy.sh
 # 
-# Works only during NAT table processing in KeeneticOS NDM netfilter hooks
+export PATH=/opt/sbin:/opt/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Works only during NAT IPv4 table processing in KeeneticOS NDM netfilter hooks
+[ "$type" = "ip6tables" ] && exit 0
 [ "$table" != "nat" ] && exit 0
 
 LOCKDIR="/tmp/rk_proxy_dispatch.lock"
@@ -13,7 +15,7 @@ trap 'rm -rf "$LOCKDIR"' EXIT
 
 CHAIN="REDSOCKS_TG"
 PIDFILE="/opt/var/run/redsocks.pid"
-IPT="iptables -t nat"
+IPT="iptables -w -t nat"
 
 clean_rules() {
     $IPT -D PREROUTING -p tcp -j "$CHAIN" 2>/dev/null
@@ -74,3 +76,4 @@ $IPT -I PREROUTING 1 -p tcp -j "$CHAIN"
 
 $IPT -D OUTPUT -p tcp -j "$CHAIN" 2>/dev/null
 $IPT -I OUTPUT 1 -p tcp -j "$CHAIN"
+exit 0
