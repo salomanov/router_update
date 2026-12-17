@@ -262,6 +262,15 @@ else
 fi
 chmod +x /opt/scripts/update_ipsets.sh 2>/dev/null || true
 
+if [ -f "$SCRIPT_DIR/../configs/scripts/usque_health_cron.sh" ]; then
+    cp -f "$SCRIPT_DIR/../configs/scripts/usque_health_cron.sh" /opt/scripts/usque_health_cron.sh
+elif [ -f "./configs/scripts/usque_health_cron.sh" ]; then
+    cp -f "./configs/scripts/usque_health_cron.sh" /opt/scripts/usque_health_cron.sh
+else
+    curl -fsSL --max-time 30 -o /opt/scripts/usque_health_cron.sh "${REPO_RAW}/configs/scripts/usque_health_cron.sh${CACHE_BUST}" 2>/dev/null || true
+fi
+chmod +x /opt/scripts/usque_health_cron.sh 2>/dev/null || true
+
 # Настройка расписания cron
 mkdir -p /opt/var/spool/cron/crontabs
 CRON_FILE="/opt/var/spool/cron/crontabs/root"
@@ -270,6 +279,12 @@ touch "$CRON_FILE"
 if ! grep -q "update_ipsets.sh" "$CRON_FILE" 2>/dev/null; then
     echo "$CRON_LINE" >> "$CRON_FILE"
     printf "Добавлена задача обновления IPSET в cron: каждые 4 часа.\n"
+fi
+if ! grep -q "usque_health_cron.sh nightly" "$CRON_FILE" 2>/dev/null; then
+    echo "30 4 * * * /opt/scripts/usque_health_cron.sh nightly" >> "$CRON_FILE"
+fi
+if ! grep -q "usque_health_cron.sh check" "$CRON_FILE" 2>/dev/null; then
+    echo "*/5 * * * * /opt/scripts/usque_health_cron.sh check" >> "$CRON_FILE"
 fi
 
 # Автозапуск наполнения IPSET при старте роутера (S98ipsets, задержка 15с в фоне)

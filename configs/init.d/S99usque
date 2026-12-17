@@ -20,9 +20,9 @@ PROXY_INIT="/opt/etc/init.d/S99sing-box"
 MONITOR_LOG="/tmp/usque_monitor.log"
 SNI_STATE_FILE="/tmp/usque_active_sni"
 
-# Neutral SNI failover pool
-SNI_POOL="cdnjs.cloudflare.com vk.com 4pda.to www.google.com static.twitchcdn.net cdn.jsdelivr.net"
-CURRENT_SNI="cdnjs.cloudflare.com"
+# Neutral SNI failover pool (all domains must be in nfqws2 exclude.list)
+SNI_POOL="cdn.jsdelivr.net vk.com cdnjs.cloudflare.com"
+CURRENT_SNI="cdn.jsdelivr.net"
 
 log_mon() {
   if [ -f "$MONITOR_LOG" ]; then
@@ -151,19 +151,19 @@ watchdog_loop() {
       continue
     fi
 
-    HTTP_CODE=$(curl -4 -s -o /dev/null -w "%{http_code}" --max-time 20 -x "socks5h://$BIND_IP:8480" https://cp.cloudflare.com/generate_204 2>/dev/null)
+    HTTP_CODE=$(curl -4 -s -o /dev/null -w "%{http_code}" --max-time 10 -x "socks5h://$BIND_IP:8480" https://cp.cloudflare.com/generate_204 2>/dev/null)
     if [ "$HTTP_CODE" = "204" ]; then
       FAIL_COUNT=0
     else
-      HTTP_CODE_FALLBACK=$(curl -4 -s -o /dev/null -w "%{http_code}" --max-time 20 -x "socks5h://$BIND_IP:8480" https://www.google.com/generate_204 2>/dev/null)
+      HTTP_CODE_FALLBACK=$(curl -4 -s -o /dev/null -w "%{http_code}" --max-time 10 -x "socks5h://$BIND_IP:8480" https://www.google.com/generate_204 2>/dev/null)
       if [ "$HTTP_CODE_FALLBACK" = "204" ]; then
         FAIL_COUNT=0
       else
         FAIL_COUNT=$((FAIL_COUNT + 1))
-        log_mon "[Watchdog] Dual health probe failed (CF: $HTTP_CODE, Google: $HTTP_CODE_FALLBACK, SNI: $active_sni, fail $FAIL_COUNT/8)"
-        if [ "$FAIL_COUNT" -ge 8 ]; then
+        log_mon "[Watchdog] Dual health probe failed (CF: $HTTP_CODE, Google: $HTTP_CODE_FALLBACK, SNI: $active_sni, fail $FAIL_COUNT/3)"
+        if [ "$FAIL_COUNT" -ge 3 ]; then
           active_sni="$(next_sni "$active_sni")"
-          log_mon "[Watchdog] 8 consecutive fails. Rotating SNI -> $active_sni and restarting Usque..."
+          log_mon "[Watchdog] 3 consecutive fails. Rotating SNI -> $active_sni and restarting Usque..."
 
           if is_running; then
             start-stop-daemon -K -q -p "$PIDFILE" -x "$PROG"
