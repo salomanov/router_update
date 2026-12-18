@@ -25,7 +25,7 @@ const SERVICE_METADATA = {
     "tg-ws-proxy": { name: "tg-ws-proxy", desc: "Прокси Telegram MTProto WebSockets (Go)", git: "https://github.com/spatiumstas/tg-ws-proxy-go" },
     "mosquitto": { name: "Mosquitto MQTT", desc: "Брокер сообщений для умного дома", git: "https://github.com/eclipse-mosquitto/mosquitto" },
     "nfqws-web": { name: "Веб-интерфейс nfqws (Web UI)", desc: "Официальная веб-панель nfqws / zapret (порт 90)", git: "https://github.com/nfqws/nfqws-keenetic-web", port: 90 },
-    "tuya-mqtt-calibrator": { name: "Tuya MQTT Calibrator", desc: "Калибратор Tuya датчиков" },
+    "tuya-mqtt-calibrator": { name: "Tuya MQTT Calibrator", desc: "Калибратор Tuya датчиков", git: "https://github.com/salomanov/Tuya" },
     "usque": { name: "Usque SOCKS5", desc: "SOCKS5 прокси-клиент", git: "https://github.com/Diniboy1123/usque" },
     "tailscale": { name: "Tailscale VPN", desc: "Mesh VPN / Exit Node для удаленного доступа", git: "https://github.com/tailscale/tailscale" },
     "3proxy": { name: "3proxy", desc: "Универсальный HTTPS/SOCKS5 прокси-сервер", git: "https://github.com/3proxy/3proxy" },
@@ -33,28 +33,36 @@ const SERVICE_METADATA = {
     "transmission": { name: "Transmission", desc: "Торрент-клиент с веб-интерфейсом", git: "https://github.com/transmission/transmission" },
     "stubby": { name: "Stubby DNS", desc: "Шифрование DNS-over-TLS (DoT)", git: "https://github.com/dnsprivacy/stubby" },
     "iperf3": { name: "iPerf3", desc: "Тестирование пропускной способности сети", git: "https://github.com/esnet/iperf" },
-    "opds": { name: "NanoOPDS Library", desc: "Сверхлегкий OPDS-сервер электронных книг", port: 8085 },
+    "opds": { name: "NanoOPDS Library", desc: "Сверхлегкий OPDS-сервер электронных книг", git: "https://github.com/salomanov/opds", port: 8085 },
     "sing-box": { name: "sing-box (Transparent Proxy)", desc: "Прозрачный TCP/UDP редирект -> Usque SOCKS5", git: "https://github.com/SagerNet/sing-box" },
     "nfqws2-ui": { name: "nfqws2-ui (zemidala)", desc: "Веб-интерфейс nfqws с автоподбором стратегий (порт 8090)", git: "https://github.com/zemidala/nfqws2-ui", port: 8090 },
-    "router-api": { name: "GRouter Control Center (API)", desc: "Веб-панель и REST API управления роутером (порт 8089)", port: 8089 },
+    "router-api": { name: "GRouter Control Center (API)", desc: "Веб-панель и REST API управления роутером (порт 8089)", git: "https://github.com/salomanov/router_update", port: 8089 },
     "agybot": { name: "Agy_bot (Telegram AI Bot)", desc: "Telegram-бот мониторинга и управления роутером" },
-    "cloudpub": { name: "CloudPub Tunnel", desc: "Публикация локальных сервисов (OPDS) наружу" },
+    "cloudpub": { name: "CloudPub Tunnel", desc: "Публикация локальных сервисов (OPDS) наружу", git: "https://cloudpub.ru" },
     "thermo_logger": { name: "Thermo Logger (MQTT)", desc: "Логгер датчиков температуры через MQTT" },
     "thr316d_logger": { name: "THR316D Logger (MQTT)", desc: "Логгер реле/термостата Sonoff THR316D" },
     "ipsets": { name: "IPSets (META / AI Routing)", desc: "Наборы IP для прозрачного проксирования" },
     "ytggc": { name: "YouTube GGC Guard (iptables)", desc: "Мгновенный TCP-RESET для мёртвых узлов YouTube GGC" },
     "cron": { name: "Cron (Планировщик)", desc: "Системный планировщик задач Entware" },
     "swap": { name: "Swap (Файл подкачки)", desc: "Файл подкачки на USB-накопителе" },
-    "redsocks": { name: "Redsocks (TCP Redirector)", desc: "Перенаправление TCP-трафика в SOCKS5-прокси" }
+    "redsocks": { name: "Redsocks (TCP Redirector)", desc: "Перенаправление TCP-трафика в SOCKS5-прокси" },
+    "amneziawg": { name: "AmneziaWG VPN", desc: "Обфусцированный WireGuard-туннель (amneziawg-go)", git: "https://github.com/amnezia-vpn/amneziawg-go" },
+    "xray": { name: "Xray-core", desc: "VLESS/VMess/Reality прокси-ядро", git: "https://github.com/XTLS/Xray-core" }
 };
 
-// Upstream GitHub Releases Cache
+// Upstream GitHub Releases Cache (1-hour localStorage TTL; 11 repos << 60 req/hr unauth limit)
 const upstreamReleases = {
     "nfqws2": { repo: "nfqws/nfqws2-keenetic", keyword: ".ipk", latest: null, url: null, error: null },
     "nfqws-web": { repo: "nfqws/nfqws-keenetic-web", keyword: ".ipk", latest: null, url: null, error: null },
     "nfqws2-ui": { repo: "zemidala/nfqws2-ui", keyword: ".ipk", latest: null, url: null, error: null },
     "tg-ws-proxy": { repo: "spatiumstas/tg-ws-proxy-go", keyword: "mipsel-3.4.ipk", latest: null, url: null, error: null },
-    "usque": { repo: "Diniboy1123/usque", keyword: "mipsle.zip", latest: null, url: null, error: null }
+    "usque": { repo: "Diniboy1123/usque", keyword: "mipsle.zip", latest: null, url: null, error: null },
+    "sing-box": { repo: "SagerNet/sing-box", keyword: "mipsle", latest: null, url: null, error: null },
+    "tailscale": { repo: "tailscale/tailscale", keyword: "", latest: null, url: null, error: null },
+    "ttyd": { repo: "tsl0922/ttyd", keyword: "mipsel", latest: null, url: null, error: null },
+    "mosquitto": { repo: "eclipse-mosquitto/mosquitto", keyword: "", latest: null, url: null, error: null },
+    "xray": { repo: "XTLS/Xray-core", keyword: "mips32le", latest: null, url: null, error: null },
+    "amneziawg": { repo: "amnezia-vpn/amneziawg-go", keyword: "", latest: null, url: null, error: null }
 };
 
 // DOM Elements
@@ -489,6 +497,12 @@ async function fetchRouterStatus(force = false) {
         lastVersionsData = data.versions || {};
         lastOpkgVersionsData = data.opkg_versions || {};
 
+        const verBadge = document.getElementById("grouter-version");
+        if (verBadge && data.grouter_version) {
+            verBadge.textContent = `v${data.grouter_version}`;
+            verBadge.style.display = "inline-block";
+        }
+
         if (data.system) {
             renderSystemStats(data.system);
         }
@@ -640,6 +654,10 @@ function renderServicesTable(services) {
         }
         if (svc.category === "ecosystem") {
             badgeExtra += ` <span class="badge badge-ecosystem" title="Сервис экосистемы Router_Workspace"><i class="fa-solid fa-cube"></i> Экосистема</span>`;
+        }
+        const gitUrl = svc.git || (SERVICE_METADATA[svc.id] && SERVICE_METADATA[svc.id].git);
+        if (gitUrl && /^https?:\/\//i.test(gitUrl)) {
+            badgeExtra += ` <a href="${escapeHtml(gitUrl)}" target="_blank" rel="noopener noreferrer" title="Репозиторий / релизы" style="color:var(--text-secondary);margin-left:4px;"><i class="fa-solid fa-code-branch"></i></a>`;
         }
         tdName.innerHTML = `<strong>${escapeHtml(svc.name)}</strong>${badgeExtra}<br><small style="color:var(--text-secondary)">${escapeHtml(svc.desc)}</small>`;
 

@@ -83,6 +83,30 @@ class TestServiceDiscoveryAndStatus(unittest.TestCase):
         self.assertIn("web-open-btn", app_js)
         self.assertNotIn('target="_blank" class="btn btn-secondary btn-xs action-btn"', app_js)
         self.assertIn("zemidala/nfqws2-ui", app_js)
+        self.assertIn("SagerNet/sing-box", app_js)
+        self.assertIn("grouter_version", app_js)
+
+    def test_kostya_scripts_and_version_reading(self):
+        kostya_scripts = ["S00swap", "S52amneziawg", "S90router-api", "S99ai-ipset", "S99ytggc"]
+        with mock.patch("os.listdir", return_value=kostya_scripts), \
+             mock.patch("os.path.isfile", return_value=True), \
+             mock.patch("os.path.exists", return_value=False), \
+             mock.patch.object(grouter_api, "get_process_status", return_value=False):
+            svcs = grouter_api.discover_services(force=True)
+        self.assertIn("ipsets", svcs)
+        self.assertFalse(svcs["ipsets"]["custom"])
+        self.assertEqual(svcs["ipsets"]["status_check"], "ipsets")
+        self.assertIn("amneziawg", svcs)
+        self.assertFalse(svcs["amneziawg"]["custom"])
+        self.assertTrue(bool(grouter_api.APP_VERSION))
+
+        with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False, encoding="utf-8") as tf:
+            tf.write('# demo\n__version__ = "1.2.3"\n')
+            tmp_path = tf.name
+        try:
+            self.assertEqual(grouter_api.read_script_version(tmp_path), "1.2.3")
+        finally:
+            os.remove(tmp_path)
 
 
 if __name__ == "__main__":

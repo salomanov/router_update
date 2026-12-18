@@ -34,6 +34,9 @@ except Exception:
 from http.server import HTTPServer, BaseHTTPRequestHandler
 from socketserver import TCPServer, ThreadingMixIn
 
+__version__ = "2.1.0"
+APP_VERSION = __version__
+
 PORT = int(os.environ.get("GROUTER_PORT", 8089))
 BIND_ADDR = os.environ.get("GROUTER_BIND", "0.0.0.0")
 AUTH_FILE = "/opt/etc/router-api.auth"
@@ -308,6 +311,7 @@ KNOWN_SERVICES = {
         "proc": "nanoopds",
         "proc_fallback": "server.py",
         "package": None,
+        "version_file": "/opt/nanoopds/server.py",
         "git": "https://github.com/salomanov/opds",
         "install_url": "https://raw.githubusercontent.com/salomanov/router_update/main/install_opds.sh",
         "uninstall_pkg": None,
@@ -322,6 +326,7 @@ KNOWN_SERVICES = {
         "proc": "tuya_mqtt_calibrator",
         "proc_fallback": "tuya_mqtt_calibrator.py",
         "package": None,
+        "version_file": "/opt/scripts/tuya_mqtt_calibrator.py",
         "git": "https://github.com/salomanov/Tuya",
         "install_url": "https://raw.githubusercontent.com/salomanov/router_update/main/install_tuya_calibrator.sh",
         "uninstall_pkg": None,
@@ -410,6 +415,7 @@ KNOWN_SERVICES = {
         "proc": "agybot/bot.py",
         "proc_fallback": "agybot",
         "package": None,
+        "version_file": "/opt/agybot/bot.py",
         "is_core": False,
         "category": "ecosystem",
         "catalog_hidden": True
@@ -421,6 +427,7 @@ KNOWN_SERVICES = {
         "proc": "clo",
         "proc_fallback": "cloudpub.toml",
         "package": None,
+        "git": "https://cloudpub.ru",
         "is_core": False,
         "category": "ecosystem",
         "catalog_hidden": True
@@ -431,6 +438,7 @@ KNOWN_SERVICES = {
         "script_prefixes": ["S98thermo_logger"],
         "proc": "thermo_logger.py",
         "package": None,
+        "version_file": "/opt/scripts/thermo_logger.py",
         "is_core": False,
         "category": "ecosystem",
         "catalog_hidden": True
@@ -441,6 +449,7 @@ KNOWN_SERVICES = {
         "script_prefixes": ["S98thr316d_logger"],
         "proc": "thr316d_logger.py",
         "package": None,
+        "version_file": "/opt/scripts/thr316d_logger.py",
         "is_core": False,
         "category": "ecosystem",
         "catalog_hidden": True
@@ -448,7 +457,7 @@ KNOWN_SERVICES = {
     "ipsets": {
         "name": "IPSets (META / AI Routing)",
         "desc": "Наборы IP (META_NETS / AI_NETS) для прозрачного проксирования",
-        "script_prefixes": ["S98ipsets", "S98ai-ipset"],
+        "script_prefixes": ["S98ipsets", "S98ai-ipset", "S99ai-ipset"],
         "proc": None,
         "status_check": "ipsets",
         "package": None,
@@ -480,7 +489,7 @@ KNOWN_SERVICES = {
     "amneziawg": {
         "name": "AmneziaWG VPN",
         "desc": "Обфусцированный WireGuard-туннель (amneziawg-go)",
-        "script_prefixes": ["S99amneziawg", "S50amneziawg"],
+        "script_prefixes": ["S99amneziawg", "S50amneziawg", "S52amneziawg"],
         "proc": "amneziawg-go",
         "package": None,
         "git": "https://github.com/amnezia-vpn/amneziawg-go",
@@ -930,6 +939,7 @@ def discover_services(force=False):
                 "status_check": meta.get("status_check"),
                 "git": meta.get("git"),
                 "package": meta.get("package"),
+                "version_file": meta.get("version_file"),
                 "is_core": meta.get("is_core", False),
                 "uninstall_pkg": meta.get("uninstall_pkg"),
                 "custom": False,
@@ -963,6 +973,7 @@ def discover_services(force=False):
                 "status_check": meta.get("status_check"),
                 "git": meta.get("git"),
                 "package": meta.get("package"),
+                "version_file": meta.get("version_file"),
                 "is_core": meta.get("is_core", False),
                 "uninstall_pkg": meta.get("uninstall_pkg"),
                 "custom": False,
@@ -1033,6 +1044,21 @@ def get_opkg_package_version(package_name):
         pass
     return "unknown"
 
+def read_script_version(file_path):
+    """Read __version__ = '...' from the top of a Python service script."""
+    if not file_path or not os.path.isfile(file_path):
+        return None
+    try:
+        with open(file_path, "r", encoding="utf-8", errors="ignore") as f:
+            head = f.read(2048)
+        m = re.search(r'^__version__\s*=\s*["\']([^"\']+)["\']', head, re.MULTILINE)
+        if m:
+            return m.group(1).strip()
+    except Exception:
+        pass
+    return None
+
+
 def get_installed_versions(force=False):
     global _VERSIONS_CACHE
     now = time.time()
@@ -1044,19 +1070,27 @@ def get_installed_versions(force=False):
     services = discover_services()
     for s_id, s_info in services.items():
         v = None
-        if s_info.get("package"):
+        if s_id == "router-api":
+            v = APP_VERSION
+        elif s_info.get("package"):
             pkg_v = get_opkg_package_version(s_info["package"])
             if pkg_v != "unknown":
                 v = pkg_v
+
+        if not v and s_info.get("version_file"):
+            v = read_script_version(s_info["version_file"])
 
         if not v and s_id == "usque":
             usque_path = resolve_usque_path()
             if os.path.exists(usque_path):
                 try:
-                    res = subprocess.run([usque_path, "-v"], capture_output=True, text=True, timeout=3)
-                    match = re.search(r"v\d+\.\d+\.\d+", res.stdout + res.stderr)
+                    res = subprocess.run([usque_path, "version"], capture_output=True, text=True, timeout=3)
+                    out = res.stdout + res.stderr
+                    match = re.search(r"v\d+\.\d+\.\d+", out)
                     if match:
                         v = match.group(0)
+                    elif "usque version: dev" in out.lower():
+                        v = "dev"
                 except Exception:
                     pass
         elif not v and s_id == "tg-ws-proxy":
@@ -1064,6 +1098,33 @@ def get_installed_versions(force=False):
                 try:
                     res = subprocess.run(["/opt/bin/tg-ws-proxy", "-version"], capture_output=True, text=True, timeout=3)
                     match = re.search(r"\d+\.\d+(\.\d+)?(-\d+)?", res.stdout + res.stderr)
+                    if match:
+                        v = match.group(0)
+                except Exception:
+                    pass
+        elif not v and s_id == "cloudpub":
+            if os.path.exists("/opt/bin/clo"):
+                try:
+                    res = subprocess.run(["/opt/bin/clo", "--version"], capture_output=True, text=True, timeout=3)
+                    match = re.search(r"\d+\.\d+\.\d+", res.stdout + res.stderr)
+                    if match:
+                        v = match.group(0)
+                except Exception:
+                    pass
+        elif not v and s_id == "xray":
+            if os.path.exists("/opt/sbin/xray"):
+                try:
+                    res = subprocess.run(["/opt/sbin/xray", "version"], capture_output=True, text=True, timeout=3)
+                    match = re.search(r"Xray\s+(\d+\.\d+\.\d+)", res.stdout + res.stderr)
+                    if match:
+                        v = match.group(1)
+                except Exception:
+                    pass
+        elif not v and s_id == "amneziawg":
+            if os.path.exists("/opt/bin/amneziawg-go"):
+                try:
+                    res = subprocess.run(["/opt/bin/amneziawg-go", "--version"], capture_output=True, text=True, timeout=3)
+                    match = re.search(r"v?\d+\.\d+\.\d+", res.stdout + res.stderr)
                     if match:
                         v = match.group(0)
                 except Exception:
@@ -2014,6 +2075,7 @@ class RouterAPIHandler(BaseHTTPRequestHandler):
                 })
 
         payload = {
+            "grouter_version": APP_VERSION,
             "system": get_system_stats(),
             "versions": versions,
             "opkg_versions": repo_versions,
