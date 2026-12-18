@@ -33,13 +33,26 @@ const SERVICE_METADATA = {
     "transmission": { name: "Transmission", desc: "Торрент-клиент с веб-интерфейсом", git: "https://github.com/transmission/transmission" },
     "stubby": { name: "Stubby DNS", desc: "Шифрование DNS-over-TLS (DoT)", git: "https://github.com/dnsprivacy/stubby" },
     "iperf3": { name: "iPerf3", desc: "Тестирование пропускной способности сети", git: "https://github.com/esnet/iperf" },
-    "opds": { name: "NanoOPDS Library", desc: "Сверхлегкий OPDS-сервер электронных книг" }
+    "opds": { name: "NanoOPDS Library", desc: "Сверхлегкий OPDS-сервер электронных книг", port: 8085 },
+    "sing-box": { name: "sing-box (Transparent Proxy)", desc: "Прозрачный TCP/UDP редирект -> Usque SOCKS5", git: "https://github.com/SagerNet/sing-box" },
+    "nfqws2-ui": { name: "nfqws2-ui (zemidala)", desc: "Веб-интерфейс nfqws с автоподбором стратегий (порт 8090)", git: "https://github.com/zemidala/nfqws2-ui", port: 8090 },
+    "router-api": { name: "GRouter Control Center (API)", desc: "Веб-панель и REST API управления роутером (порт 8089)", port: 8089 },
+    "agybot": { name: "Agy_bot (Telegram AI Bot)", desc: "Telegram-бот мониторинга и управления роутером" },
+    "cloudpub": { name: "CloudPub Tunnel", desc: "Публикация локальных сервисов (OPDS) наружу" },
+    "thermo_logger": { name: "Thermo Logger (MQTT)", desc: "Логгер датчиков температуры через MQTT" },
+    "thr316d_logger": { name: "THR316D Logger (MQTT)", desc: "Логгер реле/термостата Sonoff THR316D" },
+    "ipsets": { name: "IPSets (META / AI Routing)", desc: "Наборы IP для прозрачного проксирования" },
+    "ytggc": { name: "YouTube GGC Guard (iptables)", desc: "Мгновенный TCP-RESET для мёртвых узлов YouTube GGC" },
+    "cron": { name: "Cron (Планировщик)", desc: "Системный планировщик задач Entware" },
+    "swap": { name: "Swap (Файл подкачки)", desc: "Файл подкачки на USB-накопителе" },
+    "redsocks": { name: "Redsocks (TCP Redirector)", desc: "Перенаправление TCP-трафика в SOCKS5-прокси" }
 };
 
 // Upstream GitHub Releases Cache
 const upstreamReleases = {
     "nfqws2": { repo: "nfqws/nfqws2-keenetic", keyword: ".ipk", latest: null, url: null, error: null },
     "nfqws-web": { repo: "nfqws/nfqws-keenetic-web", keyword: ".ipk", latest: null, url: null, error: null },
+    "nfqws2-ui": { repo: "zemidala/nfqws2-ui", keyword: ".ipk", latest: null, url: null, error: null },
     "tg-ws-proxy": { repo: "spatiumstas/tg-ws-proxy-go", keyword: "mipsel-3.4.ipk", latest: null, url: null, error: null },
     "usque": { repo: "Diniboy1123/usque", keyword: "mipsle.zip", latest: null, url: null, error: null }
 };
@@ -681,7 +694,7 @@ function renderServicesTable(services) {
 
         if (svc.port && svc.is_web !== false) {
             const host = window.location.hostname || "192.168.1.1";
-            btnGroup.innerHTML += `<a href="http://${host}:${svc.port}/" target="_blank" class="btn btn-secondary btn-xs action-btn" title="Открыть веб-интерфейс (порт ${svc.port})"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`;
+            btnGroup.innerHTML += `<a href="http://${host}:${svc.port}/" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs web-open-btn" title="Открыть веб-интерфейс (порт ${svc.port})"><i class="fa-solid fa-arrow-up-right-from-square"></i></a>`;
         }
 
         if (svc.has_info || svc.id === "tg-ws-proxy" || svc.id === "tailscale") {
@@ -716,7 +729,11 @@ function renderServicesTable(services) {
 
     // Attach event listeners
     servicesTbody.querySelectorAll(".action-btn").forEach(btn => {
-        btn.addEventListener("click", () => controlService(btn.dataset.svc, btn.dataset.action));
+        btn.addEventListener("click", () => {
+            if (btn.dataset.svc && btn.dataset.action) {
+                controlService(btn.dataset.svc, btn.dataset.action);
+            }
+        });
     });
 
     servicesTbody.querySelectorAll(".update-btn").forEach(btn => {

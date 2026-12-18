@@ -359,7 +359,7 @@ KNOWN_SERVICES = {
     "nfqws2-ui": {
         "name": "nfqws2-ui (zemidala)",
         "desc": "Веб-интерфейс nfqws с автоподбором стратегий zapret (порт 8090)",
-        "script_prefixes": ["S80lighttpd", "S51nfqws2"],
+        "script_prefixes": [],
         "proc": "lighttpd",
         "package": "nfqws2-ui",
         "git": "https://github.com/zemidala/nfqws2-ui",
@@ -369,6 +369,135 @@ KNOWN_SERVICES = {
         "port": 8090,
         "is_web": True,
         "category": "ecosystem"
+    },
+    "router-api": {
+        "name": "GRouter Control Center (API)",
+        "desc": "Веб-панель и REST API управления роутером (порт 8089)",
+        "script_prefixes": ["S90router-api"],
+        "proc": "router_api.py",
+        "package": None,
+        "git": "https://github.com/salomanov/router_update",
+        "is_core": True,
+        "port": 8089,
+        "is_web": True,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "cron": {
+        "name": "Cron (Планировщик)",
+        "desc": "Системный планировщик задач Entware (health-check, обновления)",
+        "script_prefixes": ["S10cron"],
+        "proc": "cron",
+        "proc_fallback": "crond",
+        "package": "cron",
+        "is_core": True,
+        "catalog_hidden": True
+    },
+    "swap": {
+        "name": "Swap (Файл подкачки)",
+        "desc": "Файл подкачки на USB-накопителе для защиты от OOM на MIPS",
+        "script_prefixes": ["S00swap"],
+        "proc": None,
+        "status_check": "swap",
+        "package": None,
+        "is_core": True,
+        "catalog_hidden": True
+    },
+    "agybot": {
+        "name": "Agy_bot (Telegram AI Bot)",
+        "desc": "Telegram-бот мониторинга и управления роутером",
+        "script_prefixes": ["S96agybot", "S99agybot"],
+        "proc": "agybot/bot.py",
+        "proc_fallback": "agybot",
+        "package": None,
+        "is_core": False,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "cloudpub": {
+        "name": "CloudPub Tunnel",
+        "desc": "Публикация локальных сервисов (OPDS) наружу через HTTPS-туннель",
+        "script_prefixes": ["S97cloudpub"],
+        "proc": "clo",
+        "proc_fallback": "cloudpub.toml",
+        "package": None,
+        "is_core": False,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "thermo_logger": {
+        "name": "Thermo Logger (MQTT)",
+        "desc": "Логгер показаний датчиков температуры через MQTT",
+        "script_prefixes": ["S98thermo_logger"],
+        "proc": "thermo_logger.py",
+        "package": None,
+        "is_core": False,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "thr316d_logger": {
+        "name": "THR316D Logger (MQTT)",
+        "desc": "Логгер реле/термостата Sonoff THR316D через MQTT",
+        "script_prefixes": ["S98thr316d_logger"],
+        "proc": "thr316d_logger.py",
+        "package": None,
+        "is_core": False,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "ipsets": {
+        "name": "IPSets (META / AI Routing)",
+        "desc": "Наборы IP (META_NETS / AI_NETS) для прозрачного проксирования",
+        "script_prefixes": ["S98ipsets", "S98ai-ipset"],
+        "proc": None,
+        "status_check": "ipsets",
+        "package": None,
+        "is_core": True,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "ytggc": {
+        "name": "YouTube GGC Guard (iptables)",
+        "desc": "Мгновенный TCP-RESET для мёртвых кэш-серверов YouTube (YTGGC_RST)",
+        "script_prefixes": ["S99ytggc"],
+        "proc": None,
+        "status_check": "ytggc",
+        "package": None,
+        "is_core": True,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "redsocks": {
+        "name": "Redsocks (TCP Redirector)",
+        "desc": "Перенаправление TCP-трафика в SOCKS5-прокси",
+        "script_prefixes": ["S23redsocks"],
+        "proc": "redsocks",
+        "package": "redsocks",
+        "is_core": True,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "amneziawg": {
+        "name": "AmneziaWG VPN",
+        "desc": "Обфусцированный WireGuard-туннель (amneziawg-go)",
+        "script_prefixes": ["S99amneziawg", "S50amneziawg"],
+        "proc": "amneziawg-go",
+        "package": None,
+        "git": "https://github.com/amnezia-vpn/amneziawg-go",
+        "is_core": False,
+        "category": "ecosystem",
+        "catalog_hidden": True
+    },
+    "xray": {
+        "name": "Xray-core",
+        "desc": "VLESS/VMess/Reality прокси-ядро",
+        "script_prefixes": ["S99xray", "S52xray"],
+        "proc": "xray",
+        "package": "xray",
+        "git": "https://github.com/XTLS/Xray-core",
+        "is_core": False,
+        "category": "ecosystem",
+        "catalog_hidden": True
     }
 }
 
@@ -704,12 +833,42 @@ def get_process_status(proc_name):
         pass
     return False
 
-def get_service_status(script_path, proc_name=None, proc_fallback=None):
-    """Service status. Process check wins; script output is only a fallback.
+def get_oneshot_status(check_kind):
+    """Checks active state for oneshot/firewall/system services without a daemon PID."""
+    try:
+        if check_kind == "swap":
+            if os.path.exists("/proc/swaps"):
+                with open("/proc/swaps", "r", encoding="utf-8", errors="ignore") as f:
+                    lines = [ln.strip() for ln in f.readlines() if ln.strip()]
+                return "running" if len(lines) > 1 else "stopped"
+        elif check_kind == "ytggc":
+            res = subprocess.run(
+                ["iptables", "-t", "filter", "-S", "YTGGC_RST"],
+                capture_output=True, text=True, timeout=3
+            )
+            if res.returncode == 0 and ("REJECT" in res.stdout or "DROP" in res.stdout):
+                return "running"
+            return "stopped"
+        elif check_kind == "ipsets":
+            res = subprocess.run(["ipset", "list", "-n"], capture_output=True, text=True, timeout=3)
+            if res.returncode == 0:
+                names = {ln.strip() for ln in res.stdout.splitlines() if ln.strip()}
+                if names.intersection({"META_NETS", "AI_NETS", "ai_nets", "meta_nets"}):
+                    return "running"
+            return "stopped"
+    except Exception:
+        pass
+    return "stopped"
+
+
+def get_service_status(script_path, proc_name=None, proc_fallback=None, status_check=None):
+    """Service status. Oneshot/process check wins; script output is only a fallback.
 
     Negative statuses are matched BEFORE positive ones: "usque is not running"
     contains the substring "running", which previously produced false positives.
     """
+    if status_check:
+        return get_oneshot_status(status_check)
     if proc_name and get_process_status(proc_name):
         return "running"
     if proc_fallback and get_process_status(proc_fallback):
@@ -759,15 +918,16 @@ def discover_services(force=False):
         matched_file = None
         for prefix in meta.get("script_prefixes", []):
             if prefix in script_files:
-                matched_file = prefix
-                break
+                matched_scripts.add(prefix)
+                if matched_file is None:
+                    matched_file = prefix
         if matched_file:
-            matched_scripts.add(matched_file)
             services[s_id] = {
                 "name": meta["name"],
                 "desc": meta["desc"],
                 "script": os.path.join(init_dir, matched_file),
                 "proc": meta.get("proc"),
+                "status_check": meta.get("status_check"),
                 "git": meta.get("git"),
                 "package": meta.get("package"),
                 "is_core": meta.get("is_core", False),
@@ -784,6 +944,8 @@ def discover_services(force=False):
     for s_id, meta in KNOWN_SERVICES.items():
         if s_id in services:
             continue
+        if s_id == "nfqws2-ui" or meta.get("category") != "ecosystem":
+            continue
         p = meta.get("proc")
         p_fb = meta.get("proc_fallback")
         alive = False
@@ -798,6 +960,7 @@ def discover_services(force=False):
                 "script": "",
                 "proc": p,
                 "proc_fallback": p_fb,
+                "status_check": meta.get("status_check"),
                 "git": meta.get("git"),
                 "package": meta.get("package"),
                 "is_core": meta.get("is_core", False),
@@ -1005,7 +1168,12 @@ def get_service_statuses(services, force=False):
 
     statuses = {}
     for s_id, s_info in services.items():
-        statuses[s_id] = get_service_status(s_info.get("script"), s_info.get("proc"), s_info.get("proc_fallback"))
+        statuses[s_id] = get_service_status(
+            s_info.get("script"),
+            s_info.get("proc"),
+            s_info.get("proc_fallback"),
+            s_info.get("status_check"),
+        )
 
     with _CACHE_LOCK:
         _SERVICE_STATUS_CACHE["data"] = statuses
@@ -1829,7 +1997,7 @@ class RouterAPIHandler(BaseHTTPRequestHandler):
 
         catalog = []
         for s_id, s_info in KNOWN_SERVICES.items():
-            if s_id not in services:
+            if s_id not in services and not s_info.get("catalog_hidden"):
                 catalog.append({
                     "id": s_id,
                     "name": s_info.get("name", s_id),
